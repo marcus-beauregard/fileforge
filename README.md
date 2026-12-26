@@ -30,6 +30,8 @@ fileforge ~/Downloads --dry-run
 
 Reads the directory, groups files by extension, and moves each into a subfolder named after that extension — ```.png``` becomes ```png/```. ```--dry-run``` prints the plan and exits without touching anything.
 
+Only files directly inside the selected folder are organized. Both normal and dry runs report any directories they leave alone, including existing extension folders. For example, `photos/trip/day1` counts as one ignored directory when you run `fileforge photos`. Nothing inside `trip` is moved. Ignored directories do not count as skipped files.
+
 Destination collisions are checked before the rename, because ```rename(2)``` would otherwise replace an existing file without a word.
 
 ## Develop
@@ -41,7 +43,7 @@ cargo fmt --check
 
 ## Known gaps
 
-Nested subdirectories are ignored (#5), and the collision check and the rename are separate calls, leaving a window between them (#6).
+The collision check and the rename are separate calls, leaving a window between them (#6).
 
 ## Contributing
 

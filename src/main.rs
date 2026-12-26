@@ -20,6 +20,8 @@ struct Tally {
     moved: usize,
     /// Files left where they were, for any reason.
     skipped: usize,
+    /// Top-level directory entries left untouched.
+    ignored_dirs: usize,
     /// Skipped because the move failed, as opposed to a name collision.
     failed: usize,
 }
@@ -36,6 +38,9 @@ fn main() -> ExitCode {
     };
 
     let mut tally = Tally::default();
+    // Finish reading before moving files so new extension folders cannot
+    // appear in the ignored count partway through a run.
+    let entries: Vec<_> = entries.collect();
     for entry in entries {
         let entry = match entry {
             Ok(entry) => entry,
@@ -53,6 +58,10 @@ fn main() -> ExitCode {
         // of dropping it from the tally without a word.
         match fs::metadata(&path) {
             Ok(meta) if meta.is_file() => {}
+            Ok(meta) if meta.is_dir() => {
+                tally.ignored_dirs += 1;
+                continue;
+            }
             Ok(_) => continue,
             Err(err) => {
                 eprintln!(
@@ -78,6 +87,11 @@ fn main() -> ExitCode {
         }
     }
 
+    match tally.ignored_dirs {
+        0 => {}
+        1 => println!("ignored 1 directory"),
+        count => println!("ignored {count} directories"),
+    }
     let verb = if args.dry_run {
         "would organize"
     } else {
