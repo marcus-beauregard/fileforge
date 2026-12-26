@@ -207,3 +207,26 @@ fn a_compound_suffix_still_matches_when_the_stem_is_not_utf8() {
     );
     assert!(dir.path().join("tar.gz").join(name).exists());
 }
+
+#[test]
+fn ignored_directories_are_counted_once_and_left_alone() {
+    let dir = TempDir::new("directories");
+    let nested = dir.path().join("sub/deeper");
+    fs::create_dir_all(&nested).unwrap();
+    fs::write(nested.join("deep.txt"), b"deep").unwrap();
+
+    let (ok, stdout) = run(dir.path(), false);
+    assert!(ok);
+    assert!(has_line(&stdout, "ignored 1 directory"), "{stdout}");
+    assert!(has_line(&stdout, "organized 0 files, skipped 0"));
+
+    fs::create_dir(dir.path().join("another")).unwrap();
+    fs::write(dir.path().join("top.txt"), b"top").unwrap();
+    for dry_run in [true, false] {
+        let (ok, stdout) = run(dir.path(), dry_run);
+        assert!(ok);
+        assert!(has_line(&stdout, "ignored 2 directories"), "{stdout}");
+        assert_eq!(dir.path().join("txt/top.txt").exists(), !dry_run);
+        assert_eq!(fs::read(nested.join("deep.txt")).unwrap(), b"deep");
+    }
+}
